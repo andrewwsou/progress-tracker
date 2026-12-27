@@ -93,5 +93,28 @@ services:
     volumes:
       - ./load:/load:ro
 
+  # Metrics, off by default: docker compose --profile monitoring up --build --wait
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["monitoring"]
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    profiles: ["monitoring"]
+    environment:
+      # Read-only without a login; the port is only published on this machine.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./infra/monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
 volumes:
   postgres-data:

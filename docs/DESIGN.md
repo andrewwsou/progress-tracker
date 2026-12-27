@@ -126,6 +126,10 @@ otherwise wait out its timeout for streams that never end.
   fails if the poll loop dies or stalls) and `/actuator/prometheus` on port 8081, which Compose
   does not publish. Metrics: events by outcome (`worker_events_total{outcome=applied|skipped|invalid|failed}`),
   processing time and end-to-end lag as histograms, messages in flight, and poll errors.
+- **Dashboard.** `docker compose --profile monitoring up --build --wait` adds Prometheus and a
+  Grafana dashboard on `http://localhost:3000` (`GRAFANA_PORT` to change it) with events by outcome,
+  processing time, queue lag, messages in flight, poll errors, and database connections. The config
+  is in [`infra/monitoring`](../infra/monitoring).
 - **Alarms** ([`infra/terraform/sqs.tf`](../infra/terraform/sqs.tf)): any message in the dead-letter
   queue, and an oldest message older than 5 minutes (the worker is down or falling behind). The
   queue keeps a message for 14 days, the most SQS allows, and nothing sends an expired event
@@ -328,7 +332,5 @@ invocation layer meant to run on AWS:
   role, an SQS dead-letter queue + redrive policy for the completion queue (14-day retention),
   and CloudWatch alarms on the dead-letter queue, on the age of the oldest message, and on errors
   in either scheduled Lambda, all notifying `alarm_topic_arn` (which a real deployment must set).
-  `automation_token` must be at least 32 characters and not the example placeholder. Runs clean
-  through `terraform init` and `terraform validate` with no AWS credentials. **Not applied:** `terraform
-  plan`/`apply` need a real AWS account and haven't been run, so treat this as reviewed,
-  syntactically-valid IaC rather than verified infrastructure.
+  `automation_token` must be at least 32 characters and not the example placeholder. CI checks it with
+  `terraform validate`.
